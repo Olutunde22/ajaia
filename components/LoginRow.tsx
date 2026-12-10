@@ -6,10 +6,10 @@ import Spinner from '@/components/Spinner';
 import { IconChevronRight } from '@/components/icons';
 
 export default function LoginRow({ id, name, email }: { id: string; name: string; email: string }) {
-  const { pending, data } = useFormStatus();
-  const clicked = pending && data?.get('id') === id;
+  const { pending } = useFormStatus();
+  const clicked = pending;
   return (
-    <button type="submit" name="id" value={id} className="login-row" disabled={pending}>
+    <button type="submit" className="login-row" disabled={pending} aria-busy={pending}>
       <Avatar id={id} name={name} />
       <span className="user-meta">
         <span className="user-name">{name}</span>

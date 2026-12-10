@@ -16,11 +16,14 @@ export default async function LoginPage() {
       </div>
       <h1>Sign in</h1>
       <p className="muted">Demo mode — pick a seeded account. No passwords.</p>
-      <form action={login} className="login-list">
+      <div className="login-list">
         {users.map((u) => (
-          <LoginRow key={u.id} id={u.id} name={u.name} email={u.email} />
+          <form key={u.id} action={login}>
+            <input type="hidden" name="id" value={u.id} />
+            <LoginRow id={u.id} name={u.name} email={u.email} />
+          </form>
         ))}
-      </form>
+      </div>
     </div>
   );
 }
