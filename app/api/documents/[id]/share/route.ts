@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { query } from '@/lib/db';
-import { accessList, authDoc, err } from '@/lib/api';
+import { accessList, authDoc, err, tooMany } from '@/lib/api';
+import { rateLimit } from '@/lib/rateLimit';
 import { canManage, validateRole } from '@/lib/access';
 
 export const runtime = 'nodejs';
@@ -19,6 +20,7 @@ export async function POST(req: Request, { params }: Ctx) {
   const { id } = await params;
   const r = await authDoc(id);
   if ('res' in r) return r.res;
+  if (!(await rateLimit(`share:${r.user.id}`, 60, 3600))) return tooMany();
   if (!canManage(r.doc, r.user.id)) return err('Only the owner can share this document', 403);
 
   const body = await req.json().catch(() => null);
@@ -48,6 +50,7 @@ export async function DELETE(req: Request, { params }: Ctx) {
   const { id } = await params;
   const r = await authDoc(id);
   if ('res' in r) return r.res;
+  if (!(await rateLimit(`share:${r.user.id}`, 60, 3600))) return tooMany();
   if (!canManage(r.doc, r.user.id)) return err('Only the owner can remove access', 403);
 
   const body = await req.json().catch(() => null);

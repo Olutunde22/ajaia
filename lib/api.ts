@@ -9,6 +9,10 @@ export function err(error: string, status: number) {
   return NextResponse.json({ error }, { status });
 }
 
+export function tooMany() {
+  return err('Too many requests. Please slow down and try again shortly.', 429);
+}
+
 export type FullDoc = Doc & {
   title: string;
   content: string;

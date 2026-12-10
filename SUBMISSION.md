@@ -32,14 +32,15 @@ Mock login with no passwords: pick a user on the login page.
 | Rich text: bold, italic, underline, H1/H2, bulleted and numbered lists | ✅ Working |
 | File upload: .txt / .md / .docx (≤2 MB) → new document | ✅ Working |
 | Sharing: owner, share by email, owned vs shared views | ✅ Working, with **Viewer/Editor roles** and unsharing (stretch) |
-| Export to Markdown | ✅ Working (stretch) |
+| Export to Markdown and PDF; delete documents | ✅ Working (stretch) |
+| Rate limiting and server-side HTML sanitizing | ✅ Working (stretch) |
 | Security hardening | ✅ Zip-bomb guard, generic import errors, security headers (from a structured security audit) |
 | Persistence: Postgres (Neon), formatting stored as HTML | ✅ Working |
 | Validation and error handling (401/403/404/400 with UI messages) | ✅ Working |
-| Automated tests | ✅ 19 Vitest tests |
+| Automated tests | ✅ 29 Vitest tests |
 | Deployment | ✅ Vercel + Neon, both on free tiers |
 | Auth | ⚠️ Simulated (pick a seeded user). Not secure; on purpose for the timebox |
 
-**Not built (on purpose):** real-time co-editing (the last save wins), delete, version history, PDF export, comments.
+**Not built (on purpose):** real-time co-editing (the last save wins), comments. **Partial:** version history and search have API endpoints but no UI yet.
 
 **Next 2–4 hours:** real auth; version snapshots with restore; a stale-write conflict warning; server-side HTML sanitizing; rate limits.

@@ -21,6 +21,18 @@ async function main() {
     user_id text references users(id),
     primary key (document_id, user_id))`;
 
+  await sql`CREATE TABLE IF NOT EXISTS document_versions (
+    id uuid primary key default gen_random_uuid(),
+    document_id uuid not null references documents(id) on delete cascade,
+    title text not null,
+    content text not null,
+    created_by text references users(id),
+    created_at timestamptz default now())`;
+  await sql`CREATE INDEX IF NOT EXISTS document_versions_doc_created_idx
+    ON document_versions (document_id, created_at desc)`;
+  await sql`CREATE TABLE IF NOT EXISTS rate_limits (
+    key text primary key, window_start timestamptz not null, count int not null)`;
+
   await sql`ALTER TABLE shares ADD COLUMN IF NOT EXISTS role text NOT NULL DEFAULT 'editor'`;
   await sql`DO $$ BEGIN
     ALTER TABLE shares ADD CONSTRAINT shares_role_check CHECK (role IN ('viewer','editor'));

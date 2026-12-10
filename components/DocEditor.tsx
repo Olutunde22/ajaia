@@ -44,6 +44,12 @@ export default function DocEditor({
     formState: { errors },
   } = useForm<{ title: string }>({ defaultValues: { title: doc.title }, mode: 'onChange' });
 
+  const remove = useMutation({
+    mutationFn: () => apiFetch(`/api/documents/${doc.id}`, { method: 'DELETE' }),
+    onSuccess: () => window.location.assign('/'),
+    onError: (e) => alert((e as Error).message),
+  });
+
   const save = useMutation({
     mutationFn: (body: { title?: string; content?: string }) =>
       apiFetch(`/api/documents/${doc.id}`, { method: 'PATCH', body: JSON.stringify(body) }),
@@ -147,6 +153,22 @@ export default function DocEditor({
           >
             <IconDownload /> <span className="hide-sm">Download .md</span>
           </button>
+          <button type="button" className="btn" onClick={() => window.print()} disabled={!editor}>
+            <span className="hide-sm">Export </span>PDF
+          </button>
+          {isOwner && (
+            <button
+              type="button"
+              className="btn"
+              style={{ color: 'var(--danger)' }}
+              disabled={remove.isPending}
+              onClick={() => {
+                if (confirm('Delete this document for everyone? This cannot be undone.')) remove.mutate();
+              }}
+            >
+              {remove.isPending ? 'Deleting…' : 'Delete'}
+            </button>
+          )}
           <div className="share-wrap" ref={shareRef}>
             <button
               type="button"

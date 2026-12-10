@@ -1,31 +1,30 @@
 import { NextResponse } from 'next/server';
 import { getCurrentUser } from '@/lib/user';
 import { query } from '@/lib/db';
-import { err } from '@/lib/api';
+import { err, tooMany } from '@/lib/api';
+import { rateLimit } from '@/lib/rateLimit';
+import { MAX_QUERY, ORDER_SQL, OWNED_SQL, SEARCH_FILTER, SHARED_SQL, escapeLike } from '@/lib/search';
 import { validateTitle } from '@/lib/access';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
-export async function GET() {
+export async function GET(req: Request) {
   const user = await getCurrentUser();
   if (!user) return err('Not signed in', 401);
-  const owned = await query(
-    'SELECT id, title, updated_at FROM documents WHERE owner_id = $1 ORDER BY updated_at DESC',
-    [user.id]
-  );
-  const shared = await query(
-    `SELECT d.id, d.title, d.updated_at, u.name AS owner_name, s.role
-     FROM documents d JOIN shares s ON s.document_id = d.id JOIN users u ON u.id = d.owner_id
-     WHERE s.user_id = $1 ORDER BY d.updated_at DESC`,
-    [user.id]
-  );
+  const q = (new URL(req.url).searchParams.get('q') ?? '').trim();
+  if (q.length > MAX_QUERY) return err(`Search must be ${MAX_QUERY} characters or fewer`, 400);
+  const params: unknown[] = q ? [user.id, `%${escapeLike(q)}%`] : [user.id];
+  const filter = q ? SEARCH_FILTER : '';
+  const owned = await query(OWNED_SQL + filter + ORDER_SQL, params);
+  const shared = await query(SHARED_SQL + filter + ORDER_SQL, params);
   return NextResponse.json({ owned, shared });
 }
 
 export async function POST(req: Request) {
   const user = await getCurrentUser();
   if (!user) return err('Not signed in', 401);
+  if (!(await rateLimit(`create:${user.id}`, 30, 3600))) return tooMany();
   const body = await req.json().catch(() => ({}));
   let title = 'Untitled document';
   if (body?.title !== undefined) {

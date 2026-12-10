@@ -265,3 +265,10 @@ svg { flex: none; }
   .page { padding: 24px; margin: 16px auto; }
   .title-input { font-size: 26px; }
 }
+
+/* PDF export via the browser print dialog: print only the document page. */
+@media print {
+  aside, nav, header, .sidebar, .doc-topbar, .topbar, .toolbar, .share-wrap, .mobile-bar { display: none !important; }
+  body { background: #fff !important; }
+  .page, .page-card { border: none !important; box-shadow: none !important; margin: 0 !important; padding: 0 !important; max-width: none !important; }
+}

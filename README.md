@@ -20,7 +20,9 @@ Pick a user on the login page. Use **Log out** to switch users.
 - **Formatting:** bold, italic, underline, H1, H2, bulleted and numbered lists. Stored as HTML, so formatting survives a reload.
 - **File import:** **.txt, .md and .docx only, up to 2 MB.** Each import becomes a new editable document. Any other type is rejected with a message.
 - **Sharing with roles:** the owner shares by email as a **Viewer** (read-only editor, and the server rejects writes) or an **Editor**. The owner can change a role or remove access. The dashboard separates **My documents** from **Shared with me** (with the owner's name and your role), and the editor shows who has access.
-- **Export:** a **Download .md** button turns the current document into Markdown.
+- **Export:** **Download .md** turns the document into Markdown. **Export PDF** opens the print dialog with print styles that show only the page.
+- **Delete:** the owner can delete a document after a confirmation.
+- **Rate limits and sanitizing:** per-user limits are stored in Postgres, so they hold across serverless instances, and the server returns 429 when they are hit. Stored HTML is sanitized on the server with an allowlist that matches the editor's schema.
 - **Access control:** checked on the server for every request. Responses are 401 (not signed in), 403 (no access), 404 (not found) or 400 (validation).
 
 ## Run locally
@@ -50,7 +52,7 @@ npm run build
 
 ## Not included (on purpose)
 
-Real authentication, real-time co-editing, deleting documents, version history, PDF export, and comments. See ARCHITECTURE.md for why and what I'd build next.
+Real authentication, real-time co-editing, a version-history UI (the API exists, but there is no UI yet), search UI, and comments. See ARCHITECTURE.md for why and what I'd build next.
 
 ## Docs
 
