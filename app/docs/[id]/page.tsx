@@ -1,0 +1,34 @@
+import Link from 'next/link';
+import { notFound, redirect } from 'next/navigation';
+import { getCurrentUser } from '@/lib/user';
+import { accessList, loadDoc } from '@/lib/api';
+import { canAccess, canManage } from '@/lib/access';
+import DocEditor from '@/components/DocEditor';
+
+export const dynamic = 'force-dynamic';
+
+export default async function DocPage({ params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params;
+  const user = await getCurrentUser();
+  if (!user) redirect('/login');
+  const loaded = await loadDoc(id);
+  if (!loaded) notFound();
+  const { doc, sharedIds } = loaded;
+  if (!canAccess(doc, user.id, sharedIds)) {
+    return (
+      <div className="card">
+        <h1>You don&apos;t have access to this document</h1>
+        <p className="muted">Ask the owner to share it with you.</p>
+        <Link href="/">Back to my documents</Link>
+      </div>
+    );
+  }
+  const access = await accessList(id, doc.owner_id);
+  return (
+    <DocEditor
+      doc={{ id: doc.id, title: doc.title, content: doc.content }}
+      isOwner={canManage(doc, user.id)}
+      initialAccess={access}
+    />
+  );
+}

@@ -1,0 +1,43 @@
+import { NextResponse } from 'next/server';
+import { query } from '@/lib/db';
+import { authDoc, err } from '@/lib/api';
+import { MAX_CONTENT, validateTitle } from '@/lib/access';
+
+export const runtime = 'nodejs';
+export const dynamic = 'force-dynamic';
+
+type Ctx = { params: Promise<{ id: string }> };
+
+export async function GET(_req: Request, { params }: Ctx) {
+  const { id } = await params;
+  const r = await authDoc(id);
+  if ('res' in r) return r.res;
+  return NextResponse.json(r.doc);
+}
+
+export async function PATCH(req: Request, { params }: Ctx) {
+  const { id } = await params;
+  const r = await authDoc(id);
+  if ('res' in r) return r.res;
+  const body = await req.json().catch(() => null);
+  if (!body || typeof body !== 'object') return err('Invalid JSON body', 400);
+
+  // Only update fields that were sent, so a title save can't overwrite a newer content save.
+  let title: string | null = null;
+  let content: string | null = null;
+  try {
+    if (body.title !== undefined) title = validateTitle(body.title);
+    if (body.content !== undefined) {
+      if (typeof body.content !== 'string') throw new Error('Content must be a string');
+      if (body.content.length > MAX_CONTENT) throw new Error('Content is too large');
+      content = body.content;
+    }
+  } catch (e) {
+    return err((e as Error).message, 400);
+  }
+  const rows = await query<{ updated_at: string }>(
+    'UPDATE documents SET title = COALESCE($1, title), content = COALESCE($2, content), updated_at = now() WHERE id = $3 RETURNING updated_at',
+    [title, content, id]
+  );
+  return NextResponse.json({ ok: true, updated_at: rows[0].updated_at });
+}

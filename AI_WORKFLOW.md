@@ -1,0 +1,32 @@
+# AI workflow note
+
+## Tools
+**Claude Code** (in VS Code), with a different model for each kind of task:
+- **Claude Opus** planned the work, reviewed it, and made the final calls.
+- **Claude Sonnet** generated the code from a detailed spec.
+- **Claude Haiku** ran the test and build checks and reported back.
+
+## Where AI sped things up
+- **Scoping:** Opus turned the brief into a requirement-by-requirement plan with a time budget. I then had a second Opus pass review that plan against the assessment text as a senior engineer would.
+- **Scaffolding:** Sonnet wrote the first full version of the app in about 5 minutes: API routes, TipTap editor, sharing UI, import pipeline and tests. Writing that boilerplate by hand would have taken most of an hour.
+- **Docs:** first drafts of these notes, which I then edited against what was actually built.
+
+## What I changed or rejected
+- **Rejected SQLite on Render**, which was the first suggestion for the stack. Render's free tier has no persistent disk, so reviewers' documents would vanish whenever the server restarted. I checked Neon's free tier and switched to Postgres.
+- **Rejected creating the schema on each request.** The review pointed out that this can race on serverless cold starts. It became a one-time `db:setup` script.
+- **Fixed a data-loss bug in the generated save endpoint.** PATCH rewrote both title and content using values read at the start of the request, so a title save that overlapped an autosave could restore old content. It now updates only the fields sent (`COALESCE`).
+- **Cut suggested extras:** delete, a read-only role, and separate Save and autosave. None was required, and each added UI states to test.
+- **Declined TanStack Query and React Hook Form.** I asked how long they'd take. They would have added about 45 minutes and dependencies with no gain for the reviewer, given the app has one small form and server-side data loading.
+- **Deployment through the Vercel dashboard (GitHub import)** instead of the CLI flow that was suggested. That way setup was one less tool for me.
+
+## How I verified
+- **Unit tests** (Vitest, 11 tests): the access rules for owner, shared user and stranger; title validation; and file import (HTML escaping in .txt, Markdown headings, rejecting unsupported and corrupt files).
+- **API smoke test against the real Neon database** using curl with a different user cookie each time. It checked:
+  - 401 when signed out and 403 for a stranger
+  - the owned/shared lists
+  - create, autosave and rename (confirming content survives a title save)
+  - 400s for an empty title, an unknown share email and a .pdf upload
+  - that a non-owner can't share
+  - that a .md import works
+- **Build and type-check** pass (`npm run build`).
+- **Manual UX pass** in the browser on the live URL: formatting buttons and their active states, save status, the error messages, and the flow of switching users.
