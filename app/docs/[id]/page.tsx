@@ -30,7 +30,7 @@ export default async function DocPage({ params }: { params: Promise<{ id: string
   const access = await accessList(id, doc.owner_id);
   return (
     <DocEditor
-      doc={{ id: doc.id, title: doc.title, content: doc.content }}
+      doc={{ id: doc.id, title: doc.title, content: doc.content, updated_at: doc.updated_at }}
       isOwner={canManage(doc, user.id)}
       canEdit={canEdit(doc, user.id, shares)}
       initialAccess={access}

@@ -40,7 +40,7 @@ Every API route and page goes through `authDoc()` / `loadDoc()` in `lib/api.ts`,
 ## Key decisions
 - **Real auth:** email + password via [Neon Managed Better Auth](https://neon.com/docs/auth/overview) (`@neon/auth`). Better Auth runs as a managed service on the same Neon branch — users and sessions live in the `neon_auth` schema, queryable with SQL. `lib/auth/server.ts` creates the server instance with `createNeonAuth`; `lib/auth/client.ts` creates the browser client with `createAuthClient`. `getCurrentUser()` calls `auth.getSession()` on every server request. The catch-all route `app/api/auth/[...path]` proxies all auth requests to the managed service.
 - **Roles:** one `role` column with a CHECK constraint (`viewer` | `editor`). Re-sharing upserts the role, and unsharing deletes the row, so access is revoked on the next request.
-- **Autosave:** a debounced PATCH (800 ms) with a visible status. The server updates only the fields sent (`COALESCE`), so a title save can't overwrite newer content.
+- **Autosave + conflict detection:** a debounced PATCH (800 ms) with a visible status. Before each save the client fetches the document's `updated_at`; if it is newer than the last save the write is skipped and a dismissible warning banner is shown with a Reload option. The server updates only the fields sent (`COALESCE`), so a title save can't overwrite newer content.
 - **Version snapshots:** every content save snapshots the previous title + content into `document_versions` (throttled: skips if a version exists from the last 2 minutes). Up to 50 versions are kept per document via a trim query on each write.
 - **Import creates a new document** instead of merging into an existing one. That is simpler to understand and cannot destroy work.
 - **Schema setup** is a one-time script (`npm run db:setup`) rather than running on every request, which avoids races on serverless cold starts.
@@ -65,9 +65,9 @@ Fixes applied from its hardening notes:
 Known and accepted: `npm audit` flags `postcss` inside Next.js. postcss runs only at build time on our own CSS and never sees user input, so it isn't reachable. The only fix is upgrading to Next 16, a breaking change that is deferred.
 
 ## Deliberately cut
-Real-time co-editing (two editors open at once means the last write wins), commenter role, search UI, and comments.
+- **Real-time co-editing:** Vercel runs serverless functions — there is no persistent process to hold a WebSocket connection open. A Y.js/TipTap Collaboration setup would need a second always-on server (e.g. Railway or Fly.io). That is a separate infrastructure deployment outside the scope of this timebox, so the last write wins. The conflict warning (see below) covers the main pain point.
+- Commenter role, search UI, comments, and OAuth social login (Google requires own OAuth app credentials for production; GitHub always requires own credentials — deferred to avoid the setup overhead).
 
 ## Next 2–4 hours
-1. Conflict warning: send `updated_at` with each save and reject stale writes.
-2. OAuth providers (GitHub, Google) via Neon Auth's built-in social login.
-3. Real-time presence (WebSockets or Liveblocks).
+1. OAuth providers (GitHub, Google).
+2. Real-time presence — requires a persistent WebSocket server outside Vercel (e.g. PartyKit on Cloudflare Workers or a small Node process on Railway).

@@ -95,7 +95,7 @@ export default function SharePanel({
             </button>
           </div>
           {errors.email && <p className="error" role="alert">{errors.email.message}</p>}
-          <p className="share-hint">Try bob@ajaia.test or carol@ajaia.test</p>
+          <p className="share-hint">Enter the email of another registered user.</p>
           {(share.error || remove.error) && (
             <p className="error" role="alert">{(share.error || remove.error)?.message}</p>
           )}

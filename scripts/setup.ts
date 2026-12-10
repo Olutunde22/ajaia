@@ -10,7 +10,7 @@ const sql = neon(process.env.DATABASE_URL);
 async function main() {
   await sql`CREATE TABLE IF NOT EXISTS documents (
     id uuid primary key default gen_random_uuid(),
-    owner_id text not null,
+    owner_id uuid not null,
     title text not null,
     content text not null default '',
     created_at timestamptz default now(),
@@ -18,7 +18,7 @@ async function main() {
 
   await sql`CREATE TABLE IF NOT EXISTS shares (
     document_id uuid references documents(id) on delete cascade,
-    user_id text not null,
+    user_id uuid not null,
     role text not null default 'editor',
     primary key (document_id, user_id),
     constraint shares_role_check check (role in ('viewer','editor')))`;
@@ -28,7 +28,7 @@ async function main() {
     document_id uuid not null references documents(id) on delete cascade,
     title text not null,
     content text not null,
-    created_by text,
+    created_by uuid,
     created_at timestamptz default now())`;
 
   await sql`CREATE INDEX IF NOT EXISTS document_versions_doc_created_idx

@@ -11,9 +11,10 @@ import Underline from '@tiptap/extension-underline';
 import Toolbar from '@/components/Toolbar';
 import { downloadMarkdown } from '@/components/exportMarkdown';
 import SharePanel, { type Person } from '@/components/SharePanel';
+import VersionPanel from '@/components/VersionPanel';
 import Avatar from '@/components/Avatar';
 import { TextLines } from '@/components/Skeletons';
-import { IconDownload } from '@/components/icons';
+import { IconDownload, IconHistory } from '@/components/icons';
 
 type Status = 'saved' | 'saving' | 'error';
 
@@ -23,19 +24,23 @@ export default function DocEditor({
   canEdit,
   initialAccess,
 }: {
-  doc: { id: string; title: string; content: string };
+  doc: { id: string; title: string; content: string; updated_at: string };
   isOwner: boolean;
   canEdit: boolean;
   initialAccess: Person[];
 }) {
   const [status, setStatus] = useState<Status>('saved');
+  const [conflict, setConflict] = useState(false);
   const [people, setPeople] = useState(initialAccess);
   const [shareOpen, setShareOpen] = useState(false);
+  const [historyOpen, setHistoryOpen] = useState(false);
+  const historyRef = useRef<HTMLDivElement>(null);
   const shareRef = useRef<HTMLDivElement>(null);
   const [liveTitle, setLiveTitle] = useState(doc.title);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const titleTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const lastTitle = useRef(doc.title);
+  const lastSavedAt = useRef(doc.updated_at);
 
   const {
     register,
@@ -69,10 +74,24 @@ export default function DocEditor({
       if (!canEdit) return;
       setStatus('saving');
       if (timer.current) clearTimeout(timer.current);
-      timer.current = setTimeout(() => {
+      timer.current = setTimeout(async () => {
+        try {
+          const current = await apiFetch<{ updated_at: string }>(`/api/documents/${doc.id}`);
+          if (new Date(current.updated_at) > new Date(lastSavedAt.current)) {
+            setConflict(true);
+            setStatus('error');
+            return;
+          }
+        } catch { /* network error — attempt save anyway */ }
         save.mutate(
           { content: editor.getHTML() },
-          { onSuccess: () => setStatus('saved'), onError: () => setStatus('error') }
+          {
+            onSuccess: (data) => {
+              lastSavedAt.current = (data as { updated_at: string }).updated_at;
+              setStatus('saved');
+            },
+            onError: () => setStatus('error'),
+          }
         );
       }, 800);
     },
@@ -82,6 +101,20 @@ export default function DocEditor({
     if (timer.current) clearTimeout(timer.current);
     if (titleTimer.current) clearTimeout(titleTimer.current);
   }, []);
+
+  useEffect(() => {
+    if (!historyOpen) return;
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && setHistoryOpen(false);
+    const onDown = (e: MouseEvent) => {
+      if (historyRef.current && !historyRef.current.contains(e.target as Node)) setHistoryOpen(false);
+    };
+    document.addEventListener('keydown', onKey);
+    document.addEventListener('mousedown', onDown);
+    return () => {
+      document.removeEventListener('keydown', onKey);
+      document.removeEventListener('mousedown', onDown);
+    };
+  }, [historyOpen]);
 
   useEffect(() => {
     if (!shareOpen) return;
@@ -122,6 +155,15 @@ export default function DocEditor({
 
   return (
     <div>
+      {conflict && (
+        <div className="conflict-banner" role="alert">
+          <span>This document was edited by someone else. Your changes were not saved.</span>
+          <div style={{ display: 'flex', gap: 8 }}>
+            <button className="btn btn-sm" onClick={() => window.location.reload()}>Reload</button>
+            <button className="btn btn-ghost btn-sm" onClick={() => { setConflict(false); setStatus('saved'); }}>Dismiss</button>
+          </div>
+        </div>
+      )}
       <div className="topbar">
         <div className="topbar-left">
           <nav className="crumbs" aria-label="Breadcrumb">
@@ -169,6 +211,34 @@ export default function DocEditor({
               {remove.isPending ? 'Deleting…' : 'Delete'}
             </button>
           )}
+          <div className="share-wrap" ref={historyRef}>
+            <button
+              type="button"
+              className="btn"
+              aria-expanded={historyOpen}
+              aria-haspopup="dialog"
+              onClick={() => { setHistoryOpen((o) => !o); setShareOpen(false); }}
+            >
+              <IconHistory /> <span className="hide-sm">History</span>
+            </button>
+            {historyOpen && (
+              <div className="popover" role="dialog" aria-label="Version history" style={{ width: 420 }}>
+                <VersionPanel
+                  docId={doc.id}
+                  canEdit={canEdit}
+                  onRestore={(title, content, updatedAt) => {
+                    editor?.commands.setContent(content);
+                    lastTitle.current = title;
+                    setLiveTitle(title);
+                    lastSavedAt.current = updatedAt;
+                    setConflict(false);
+                    setStatus('saved');
+                  }}
+                  onClose={() => setHistoryOpen(false)}
+                />
+              </div>
+            )}
+          </div>
           <div className="share-wrap" ref={shareRef}>
             <button
               type="button"

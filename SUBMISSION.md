@@ -12,7 +12,7 @@ Sign up with any email and password on the login page. Use **Log out** to switch
 
 To test sharing, sign up two accounts and share a document between them.
 
-**Suggested 2-minute check:** sign up and create a doc. Format it, rename it, then refresh to see that it persisted. Import a .md file. Share the doc with another account as **Viewer** — it opens read-only. Switch them to **Editor** and they can now edit. Try **Download .md** and **Export PDF**. Open the version history panel to browse and restore a previous snapshot.
+**Suggested 2-minute check:** sign up and create a doc. Format it, rename it, then refresh to see that it persisted. Import a .md file. Share the doc with another account as **Viewer** — it opens read-only. Switch them to **Editor** and they can now edit. Try **Download .md** and **Export PDF**. Open the version history panel to preview and restore a previous snapshot.
 
 ## What's in this folder
 | File | Contents |
@@ -40,8 +40,9 @@ To test sharing, sign up two accounts and share a document between them.
 | Automated tests | ✅ 29 Vitest tests |
 | Deployment | ✅ Vercel + Neon, both on free tiers |
 | Auth | ✅ Real email + password via Neon Managed Better Auth |
-| Version history | ✅ Snapshots on every save (throttled, 50 max); full UI with restore (stretch) |
+| Version history | ✅ Snapshots on every save (throttled, 50 max); full UI with preview and restore (stretch) |
+| Conflict detection | ✅ `updated_at` check before each save; dismissible warning banner with Reload option (stretch) |
 
-**Not built (on purpose):** real-time co-editing (the last save wins), comments, search UI.
+**Not built (on purpose):** real-time co-editing (Vercel serverless has no persistent process for WebSockets; would need a second always-on deployment), comments, search UI.
 
-**Next 2–4 hours:** OAuth providers (GitHub, Google); stale-write conflict warning (`updated_at` check); real-time presence.
+**Next 2–4 hours:** OAuth providers (GitHub, Google); real-time presence via a persistent WebSocket server (e.g. PartyKit on Cloudflare Workers).

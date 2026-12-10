@@ -32,3 +32,4 @@ export const IconLock = () => (<Svg size={24}><rect x="5" y="11" width="14" heig
 export const IconLogout = () => (<Svg><path d="M9 4H5a1 1 0 0 0-1 1v14a1 1 0 0 0 1 1h4" /><path d="M16 8l4 4-4 4M20 12H9" /></Svg>);
 export const IconBullets = () => (<Svg><path d="M9 6h11M9 12h11M9 18h11" /><circle cx="4.5" cy="6" r="1" /><circle cx="4.5" cy="12" r="1" /><circle cx="4.5" cy="18" r="1" /></Svg>);
 export const IconNumbered = () => (<Svg><path d="M10 6h10M10 12h10M10 18h10" /><path d="M4 5l1.5-1v4M4 14h3l-3 3h3" /></Svg>);
+export const IconHistory = () => (<Svg><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" /><path d="M3 3v5h5" /><path d="M12 7v5l4 2" /></Svg>);

@@ -31,5 +31,6 @@ export async function POST(_req: Request, { params }: Ctx) {
     content,
     id,
   ]);
-  return NextResponse.json({ ok: true, title: found[0].title, content });
+  const rows = await query<{ updated_at: string }>('SELECT updated_at FROM documents WHERE id = $1', [id]);
+  return NextResponse.json({ ok: true, title: found[0].title, content, updated_at: rows[0].updated_at });
 }
