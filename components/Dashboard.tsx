@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { useRef } from 'react';
+import { useRef, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { apiFetch } from '@/components/apiFetch';
 import Spinner from '@/components/Spinner';
@@ -20,13 +20,22 @@ export default function Dashboard({ initialData }: { initialData: Docs }) {
   const router = useRouter();
   const queryClient = useQueryClient();
   const fileRef = useRef<HTMLInputElement>(null);
+  const [q, setQ] = useState('');
+  const [debouncedQ, setDebouncedQ] = useState('');
+  const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  function handleSearch(value: string) {
+    setQ(value);
+    if (debounceRef.current) clearTimeout(debounceRef.current);
+    debounceRef.current = setTimeout(() => setDebouncedQ(value.trim()), 300);
+  }
 
   const { data, error: loadError, isFetching } = useQuery({
-    queryKey: ['documents'],
-    queryFn: () => apiFetch<Docs>('/api/documents'),
-    initialData,
+    queryKey: ['documents', debouncedQ],
+    queryFn: () => apiFetch<Docs>(`/api/documents${debouncedQ ? `?q=${encodeURIComponent(debouncedQ)}` : ''}`),
+    initialData: debouncedQ ? undefined : initialData,
   });
-  const { owned, shared } = data;
+  const { owned, shared } = data ?? initialData;
 
   const createDoc = useMutation({
     mutationFn: () => apiFetch<{ id: string }>('/api/documents', { method: 'POST', body: JSON.stringify({}) }),
@@ -70,7 +79,6 @@ export default function Dashboard({ initialData }: { initialData: Docs }) {
     <section className="section" aria-label={label}>
       <h2 className="section-label">
         {label} <span className="badge">{items.length}</span>
-        {isFetching && <Spinner />}
       </h2>
       {items.length === 0 ? (
         empty
@@ -128,6 +136,17 @@ export default function Dashboard({ initialData }: { initialData: Docs }) {
           </button>
         </div>
       </div>
+      <div className="dash-search">
+        <input
+          className="input"
+          type="search"
+          placeholder="Search documents…"
+          value={q}
+          onChange={(e) => handleSearch(e.target.value)}
+          aria-label="Search documents"
+        />
+        {isFetching && <Spinner />}
+      </div>
       <p className="muted small dash-help">Supported: .txt, .md, .docx up to 2 MB — creates a new document</p>
       {error && <div className="alert" role="alert">{error}</div>}
 
@@ -136,11 +155,11 @@ export default function Dashboard({ initialData }: { initialData: Docs }) {
         owned,
         false,
         <div className="empty">
-          <span>You have no documents yet. Create one or import a file.</span>
-          <button className="btn btn-primary" onClick={create} disabled={busy}>Create your first document</button>
+          <span>{debouncedQ ? 'No documents match your search.' : 'You have no documents yet. Create one or import a file.'}</span>
+          {!debouncedQ && <button className="btn btn-primary" onClick={create} disabled={busy}>Create your first document</button>}
         </div>
       )}
-      {section('Shared with me', shared, true, <div className="empty">No documents have been shared with you.</div>)}
+      {section('Shared with me', shared, true, <div className="empty">{debouncedQ ? 'No shared documents match your search.' : 'No documents have been shared with you.'}</div>)}
     </div>
   );
 }

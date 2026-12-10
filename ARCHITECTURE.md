@@ -66,7 +66,7 @@ Known and accepted: `npm audit` flags `postcss` inside Next.js. postcss runs onl
 
 ## Deliberately cut
 - **Real-time co-editing:** Vercel runs serverless functions — there is no persistent process to hold a WebSocket connection open. A Y.js/TipTap Collaboration setup would need a second always-on server (e.g. Railway or Fly.io). That is a separate infrastructure deployment outside the scope of this timebox, so the last write wins. The conflict warning (see below) covers the main pain point.
-- Commenter role, search UI, comments, and OAuth social login (Google requires own OAuth app credentials for production; GitHub always requires own credentials — deferred to avoid the setup overhead).
+- Commenter role, comments, and OAuth social login (Google requires own OAuth app credentials for production; GitHub always requires own credentials — deferred to avoid the setup overhead).
 
 ## Next 2–4 hours
 1. OAuth providers (GitHub, Google).

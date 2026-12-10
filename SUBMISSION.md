@@ -43,6 +43,6 @@ To test sharing, sign up two accounts and share a document between them.
 | Version history | ✅ Snapshots on every save (throttled, 50 max); full UI with preview and restore (stretch) |
 | Conflict detection | ✅ `updated_at` check before each save; dismissible warning banner with Reload option (stretch) |
 
-**Not built (on purpose):** real-time co-editing (Vercel serverless has no persistent process for WebSockets; would need a second always-on deployment), comments, search UI.
+**Not built (on purpose):** real-time co-editing (Vercel serverless has no persistent process for WebSockets; would need a second always-on deployment), comments.
 
 **Next 2–4 hours:** OAuth providers (GitHub, Google); real-time presence via a persistent WebSocket server (e.g. PartyKit on Cloudflare Workers).
