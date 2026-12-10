@@ -29,4 +29,5 @@
   - that a non-owner can't share
   - that a .md import works
 - **Build and type-check** pass (`npm run build`).
+- **Security audit:** I ran Claude through a structured audit skill: recon, four parallel hunters on separate trust boundaries, then a coverage critic. The hunters found nothing exploitable. The critic then challenged one of my own exclusions: I had dismissed resource exhaustion, but a small .docx can decompress to a huge size in memory. I fixed that with an uncompressed-size cap, and also applied two hardening notes (generic import errors and security headers).
 - **Manual UX pass** in the browser on the live URL: formatting buttons and their active states, save status, the error messages, and the flow of switching users.

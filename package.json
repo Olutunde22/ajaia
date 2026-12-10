@@ -17,6 +17,7 @@
     "@tiptap/pm": "2.11.5",
     "@tiptap/react": "2.11.5",
     "@tiptap/starter-kit": "2.11.5",
+    "jszip": "3.10.2",
     "mammoth": "^1.13.1",
     "marked": "^18.4.1",
     "next": "15.5.29",

@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server';
 import { getCurrentUser } from '@/lib/user';
 import { query } from '@/lib/db';
 import { err } from '@/lib/api';
-import { fileToHtml, MAX_UPLOAD } from '@/lib/import';
+import { fileToHtml, ImportError, MAX_UPLOAD } from '@/lib/import';
 import { MAX_CONTENT, validateTitle } from '@/lib/access';
 
 export const runtime = 'nodejs';
@@ -14,10 +14,10 @@ export async function POST(req: Request) {
   try {
     const form = await req.formData();
     const file = form.get('file');
-    if (!(file instanceof File)) throw new Error('No file uploaded.');
-    if (file.size > MAX_UPLOAD) throw new Error('File is too large (max 2 MB).');
+    if (!(file instanceof File)) throw new ImportError('No file uploaded.');
+    if (file.size > MAX_UPLOAD) throw new ImportError('File is too large (max 2 MB).');
     const { title, html } = await fileToHtml(file.name, Buffer.from(await file.arrayBuffer()));
-    if (html.length > MAX_CONTENT) throw new Error('Imported content is too large.');
+    if (html.length > MAX_CONTENT) throw new ImportError('Imported content is too large.');
     let safeTitle: string;
     try {
       safeTitle = validateTitle(title.slice(0, 200));
@@ -30,6 +30,8 @@ export async function POST(req: Request) {
     );
     return NextResponse.json({ id: rows[0].id });
   } catch (e) {
-    return err((e as Error).message || 'Import failed', 400);
+    if (e instanceof ImportError) return err(e.message, 400);
+    console.error('Import failed', e);
+    return err('Import failed. Please check the file and try again.', 500);
   }
 }

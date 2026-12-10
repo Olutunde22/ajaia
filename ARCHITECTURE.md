@@ -38,6 +38,22 @@ Every API route and page goes through `authDoc()` / `loadDoc()` in `lib/api.ts`,
 - **Schema setup** is a one-time script (`npm run db:setup`) rather than running on every request, which avoids races on serverless cold starts.
 - **Validation:** title must be non-empty and at most 200 characters; content is capped at 500,000 characters; uploads at 2 MB and limited to known types; share emails must belong to existing users; malformed IDs return 404.
 
+## Security review
+I ran a structured, source-only security audit: 4 reconnaissance agents, 4 vulnerability hunters, and a coverage critic. It found **no confirmed vulnerabilities**. What it checked:
+- per-document authorization on every route
+- share permissions
+- parameterized SQL
+- CSRF
+- file-import handling
+- stored-HTML XSS: imported or saved HTML is only rendered through TipTap's schema, which drops scripts, event handlers and URLs
+
+Fixes applied from its hardening notes:
+- **Zip-bomb guard:** before mammoth parses a .docx, its entries are decompressed as a stream and the bytes counted. Import aborts once the total passes 20 MB, or if the file has more than 2,000 entries. Zip header sizes are not trusted, because an attacker can fake them; a test covers that case. The 2 MB upload limit alone applied only to the compressed size.
+- **Generic import errors:** unexpected failures return a fixed message and are logged on the server instead of returning raw database or library errors.
+- **Security headers:** `X-Frame-Options: DENY`, CSP `frame-ancestors 'none'`, `nosniff`, `Referrer-Policy` and HSTS.
+
+Known and accepted: the mock login means anyone can act as any user, so the app is for demos only. HTML is not yet sanitized on the server; it is safe only because of the editor's schema. There are no per-user rate limits. `npm audit` flags `postcss` inside Next.js. postcss runs only at build time on our own CSS and never sees user input, so it isn't reachable. The only fix is upgrading to Next 16, a breaking change that is deferred.
+
 ## Deliberately cut
 Real-time co-editing (two editors open at once means the last write wins), read-only/commenter roles, unsharing, delete, version history, export, comments, real auth.
 
