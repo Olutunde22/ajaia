@@ -32,7 +32,7 @@ export async function accessList(docId: string, ownerId: string) {
   return query<{ id: string; name: string; email: string; is_owner: boolean; role: Role }>(
     `SELECT u.id, u.name, u.email, (u.id = $2) AS is_owner,
        CASE WHEN u.id = $2 THEN 'owner' ELSE (SELECT s.role FROM shares s WHERE s.document_id = $1 AND s.user_id = u.id) END AS role
-     FROM users u
+     FROM neon_auth.user u
      WHERE u.id = $2 OR u.id IN (SELECT user_id FROM shares WHERE document_id = $1)
      ORDER BY (u.id = $2) DESC, u.name`,
     [docId, ownerId]

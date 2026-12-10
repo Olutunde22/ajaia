@@ -14,7 +14,7 @@ export async function GET(_req: Request, { params }: Ctx) {
   if ('res' in r) return r.res;
   const rows = await query(
     `SELECT v.id, v.title, v.created_at, u.name AS created_by_name
-     FROM document_versions v LEFT JOIN users u ON u.id = v.created_by
+     FROM document_versions v LEFT JOIN neon_auth.user u ON u.id = v.created_by
      WHERE v.document_id = $1 ORDER BY v.created_at DESC LIMIT ${MAX_VERSIONS}`,
     [id]
   );

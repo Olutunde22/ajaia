@@ -10,6 +10,6 @@ export const SEARCH_FILTER = ` AND (d.title ILIKE $2 ESCAPE '\\' OR d.content IL
 
 export const OWNED_SQL = `SELECT d.id, d.title, d.updated_at FROM documents d WHERE d.owner_id = $1`;
 export const SHARED_SQL = `SELECT d.id, d.title, d.updated_at, u.name AS owner_name, s.role
-     FROM documents d JOIN shares s ON s.document_id = d.id JOIN users u ON u.id = d.owner_id
+     FROM documents d JOIN shares s ON s.document_id = d.id JOIN neon_auth.user u ON u.id = d.owner_id
      WHERE s.user_id = $1`;
 export const ORDER_SQL = ` ORDER BY d.updated_at DESC`;

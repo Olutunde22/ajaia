@@ -11,6 +11,9 @@
     "db:setup": "tsx scripts/setup.ts"
   },
   "dependencies": {
+    "@neon/auth": "^0.8.2",
+    "@neon/config": "^1.14.18",
+    "@neon/env": "^2.1.21",
     "@neondatabase/serverless": "^1.2.2",
     "@tanstack/react-query": "5.108.7",
     "@tiptap/extension-underline": "2.11.5",

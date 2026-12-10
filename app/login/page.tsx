@@ -1,13 +1,30 @@
-import { query } from '@/lib/db';
-import { login } from '@/app/actions';
-import LoginRow from '@/components/LoginRow';
+'use client';
 
-export const dynamic = 'force-dynamic';
+import { useRouter } from 'next/navigation';
+import { useForm } from 'react-hook-form';
+import { authClient } from '@/lib/auth/client';
 
-export default async function LoginPage() {
-  const users = await query<{ id: string; name: string; email: string }>(
-    'SELECT id, name, email FROM users ORDER BY name'
-  );
+type Fields = { email: string; password: string };
+
+export default function LoginPage() {
+  const router = useRouter();
+  const {
+    register,
+    handleSubmit,
+    setError,
+    formState: { errors, isSubmitting },
+  } = useForm<Fields>();
+
+  const onSubmit = handleSubmit(async ({ email, password }) => {
+    const { error } = await authClient.signIn.email({ email, password });
+    if (error) {
+      setError('root', { message: error.message ?? 'Invalid email or password.' });
+    } else {
+      router.push('/');
+      router.refresh();
+    }
+  });
+
   return (
     <div className="login-card">
       <div className="brand">
@@ -15,15 +32,33 @@ export default async function LoginPage() {
         <span>Ajaia Docs</span>
       </div>
       <h1>Sign in</h1>
-      <p className="muted">Demo mode — pick a seeded account. No passwords.</p>
-      <div className="login-list">
-        {users.map((u) => (
-          <form key={u.id} action={login}>
-            <input type="hidden" name="id" value={u.id} />
-            <LoginRow id={u.id} name={u.name} email={u.email} />
-          </form>
-        ))}
-      </div>
+      <form onSubmit={onSubmit} noValidate style={{ display: 'flex', flexDirection: 'column', gap: 10, marginTop: 20 }}>
+        <input
+          className="input"
+          type="email"
+          placeholder="Email"
+          autoComplete="email"
+          style={{ width: '100%' }}
+          {...register('email', {
+            required: 'Email is required',
+            pattern: { value: /^\S+@\S+\.\S+$/, message: 'Enter a valid email' },
+          })}
+        />
+        {errors.email && <p className="error" role="alert">{errors.email.message}</p>}
+        <input
+          className="input"
+          type="password"
+          placeholder="Password"
+          autoComplete="current-password"
+          style={{ width: '100%' }}
+          {...register('password', { required: 'Password is required' })}
+        />
+        {errors.password && <p className="error" role="alert">{errors.password.message}</p>}
+        {errors.root && <p className="error" role="alert">{errors.root.message}</p>}
+        <button className="btn btn-primary" type="submit" disabled={isSubmitting} style={{ marginTop: 4 }}>
+          {isSubmitting ? 'Signing in…' : 'Sign in'}
+        </button>
+      </form>
     </div>
   );
 }

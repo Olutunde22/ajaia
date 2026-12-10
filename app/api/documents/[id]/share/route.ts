@@ -34,7 +34,7 @@ export async function POST(req: Request, { params }: Ctx) {
     return err((e as Error).message, 400);
   }
 
-  const found = await query<{ id: string }>('SELECT id FROM users WHERE lower(email) = $1', [email]);
+  const found = await query<{ id: string }>('SELECT id FROM neon_auth.user WHERE lower(email) = $1', [email]);
   if (!found[0]) return err('No user with that email', 400);
   if (found[0].id === r.user.id) return err('You already own this document', 400);
 

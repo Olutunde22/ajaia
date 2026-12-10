@@ -7,23 +7,23 @@
 - **Walkthrough video:** see `VIDEO_URL.txt`
 
 ## Test accounts
-Mock login with no passwords: pick a user on the login page.
-- **alice@ajaia.test:** owns "Welcome to Ajaia Docs", which is shared with Bob
-- **bob@ajaia.test:** sees that doc under "Shared with me"
-- **carol@ajaia.test:** no access to anything until something is shared with her
 
-**Suggested 2-minute check:** sign in as Alice and create a doc. Format it, rename it, then refresh to see that it persisted. Import a .md file. Share the doc with carol@ajaia.test as **Viewer**. Log out, sign in as Carol, and open it under "Shared with me": it is read-only. Back as Alice, switch Carol to **Editor**, and Carol can now edit. Try **Download .md**.
+Sign up with any email and password on the login page. Use **Log out** to switch users.
+
+To test sharing, sign up two accounts and share a document between them.
+
+**Suggested 2-minute check:** sign up and create a doc. Format it, rename it, then refresh to see that it persisted. Import a .md file. Share the doc with another account as **Viewer** — it opens read-only. Switch them to **Editor** and they can now edit. Try **Download .md** and **Export PDF**. Open the version history panel to browse and restore a previous snapshot.
 
 ## What's in this folder
 | File | Contents |
 |---|---|
 | `app/`, `components/`, `lib/`, `scripts/`, `tests/`, config files | Source code |
-| `README.md` | Setup, run, test and deploy instructions; test accounts |
+| `README.md` | Setup, run, test and deploy instructions |
 | `ARCHITECTURE.md` | Architecture note: priorities, data model, tradeoffs, next steps |
 | `AI_WORKFLOW.md` | AI tools used, what was changed or rejected, how it was verified |
 | `SUBMISSION.md` | This file |
 | `VIDEO_URL.txt` | Walkthrough video link |
-| `.env.example` | Required environment variable |
+| `.env.example` | Required environment variables |
 
 ## Status
 | Requirement | Status |
@@ -39,8 +39,9 @@ Mock login with no passwords: pick a user on the login page.
 | Validation and error handling (401/403/404/400 with UI messages) | ✅ Working |
 | Automated tests | ✅ 29 Vitest tests |
 | Deployment | ✅ Vercel + Neon, both on free tiers |
-| Auth | ⚠️ Simulated (pick a seeded user). Not secure; on purpose for the timebox |
+| Auth | ✅ Real email + password via Neon Managed Better Auth |
+| Version history | ✅ Snapshots on every save (throttled, 50 max); full UI with restore (stretch) |
 
-**Not built (on purpose):** real-time co-editing (the last save wins), comments. **Partial:** version history and search have API endpoints but no UI yet.
+**Not built (on purpose):** real-time co-editing (the last save wins), comments, search UI.
 
-**Next 2–4 hours:** real auth; version snapshots with restore; a stale-write conflict warning; server-side HTML sanitizing; rate limits.
+**Next 2–4 hours:** OAuth providers (GitHub, Google); stale-write conflict warning (`updated_at` check); real-time presence.

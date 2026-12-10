@@ -14,7 +14,7 @@ export default async function Home() {
   );
   const shared = await query(
     `SELECT d.id, d.title, d.updated_at, u.name AS owner_name, s.role
-     FROM documents d JOIN shares s ON s.document_id = d.id JOIN users u ON u.id = d.owner_id
+     FROM documents d JOIN shares s ON s.document_id = d.id JOIN neon_auth.user u ON u.id = d.owner_id
      WHERE s.user_id = $1 ORDER BY d.updated_at DESC`,
     [user.id]
   );
