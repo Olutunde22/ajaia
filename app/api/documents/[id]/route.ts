@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import { query } from '@/lib/db';
 import { authDoc, err } from '@/lib/api';
-import { MAX_CONTENT, validateTitle } from '@/lib/access';
+import { MAX_CONTENT, canEdit, validateTitle } from '@/lib/access';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -19,6 +19,7 @@ export async function PATCH(req: Request, { params }: Ctx) {
   const { id } = await params;
   const r = await authDoc(id);
   if ('res' in r) return r.res;
+  if (!canEdit(r.doc, r.user.id, r.shares)) return err('You have view-only access to this document', 403);
   const body = await req.json().catch(() => null);
   if (!body || typeof body !== 'object') return err('Invalid JSON body', 400);
 

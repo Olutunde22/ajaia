@@ -2,7 +2,7 @@
 
 A lightweight collaborative document editor: create and rich-text edit documents, import files, and share them with other users.
 
-**Live app:** _LIVE_URL_ (see SUBMISSION.md)
+**Live app:** https://ajaia-self.vercel.app/
 
 ## Test accounts (mock login, no passwords)
 
@@ -19,7 +19,8 @@ Pick a user on the login page. Use **Log out** to switch users.
 - **Documents:** create, rename (title field), edit, autosave (shows Saving… / Saved / Error), and reopen.
 - **Formatting:** bold, italic, underline, H1, H2, bulleted and numbered lists. Stored as HTML, so formatting survives a reload.
 - **File import:** **.txt, .md and .docx only, up to 2 MB.** Each import becomes a new editable document. Any other type is rejected with a message.
-- **Sharing:** the owner shares a document by email. Shared users can view and edit it, but only the owner can share. The dashboard separates **My documents** from **Shared with me** (with the owner's name), and the editor shows who has access.
+- **Sharing with roles:** the owner shares by email as a **Viewer** (read-only editor, and the server rejects writes) or an **Editor**. The owner can change a role or remove access. The dashboard separates **My documents** from **Shared with me** (with the owner's name and your role), and the editor shows who has access.
+- **Export:** a **Download .md** button turns the current document into Markdown.
 - **Access control:** checked on the server for every request. Responses are 401 (not signed in), 403 (no access), 404 (not found) or 400 (validation).
 
 ## Run locally
@@ -49,7 +50,7 @@ npm run build
 
 ## Not included (on purpose)
 
-Real authentication, real-time co-editing, read-only roles, unsharing, deleting documents, version history, export, and comments. See ARCHITECTURE.md for why and what I'd build next.
+Real authentication, real-time co-editing, deleting documents, version history, PDF export, and comments. See ARCHITECTURE.md for why and what I'd build next.
 
 ## Docs
 

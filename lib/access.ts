@@ -7,8 +7,28 @@ export type Doc = {
 
 export const MAX_CONTENT = 500_000;
 
-export function canAccess(doc: Doc, userId: string, sharedUserIds: string[]): boolean {
-  return doc.owner_id === userId || sharedUserIds.includes(userId);
+export type Role = 'owner' | 'editor' | 'viewer';
+export const SHARE_ROLES = ['viewer', 'editor'] as const;
+export type ShareRole = (typeof SHARE_ROLES)[number];
+export type Share = { user_id: string; role: ShareRole };
+
+export function roleFor(doc: Doc, userId: string, shares: Share[]): Role | null {
+  if (doc.owner_id === userId) return 'owner';
+  return shares.find((s) => s.user_id === userId)?.role ?? null;
+}
+
+export function canAccess(doc: Doc, userId: string, shares: Share[]): boolean {
+  return roleFor(doc, userId, shares) !== null;
+}
+
+export function canEdit(doc: Doc, userId: string, shares: Share[]): boolean {
+  const role = roleFor(doc, userId, shares);
+  return role === 'owner' || role === 'editor';
+}
+
+export function validateRole(r: unknown): ShareRole {
+  if (r !== 'viewer' && r !== 'editor') throw new Error('Role must be viewer or editor');
+  return r;
 }
 
 export function canManage(doc: Doc, userId: string): boolean {

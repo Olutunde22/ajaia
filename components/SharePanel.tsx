@@ -5,7 +5,8 @@ import { useForm } from 'react-hook-form';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { apiFetch } from '@/components/apiFetch';
 
-export type Person = { id: string; name: string; email: string; is_owner: boolean };
+export type Person = { id: string; name: string; email: string; is_owner: boolean; role: 'owner' | 'viewer' | 'editor' };
+type ShareRole = 'viewer' | 'editor';
 
 export default function SharePanel({
   docId,
@@ -25,12 +26,12 @@ export default function SharePanel({
     handleSubmit,
     reset,
     formState: { errors },
-  } = useForm<{ email: string }>({ defaultValues: { email: '' } });
+  } = useForm<{ email: string; role: ShareRole }>({ defaultValues: { email: '', role: 'editor' } });
   const owner = people.find((p) => p.is_owner);
 
   const share = useMutation({
-    mutationFn: ({ email }: { email: string }) =>
-      apiFetch<Person[]>(`/api/documents/${docId}/share`, { method: 'POST', body: JSON.stringify({ email }) }),
+    mutationFn: (v: { email: string; role: ShareRole }) =>
+      apiFetch<Person[]>(`/api/documents/${docId}/share`, { method: 'POST', body: JSON.stringify(v) }),
     onSuccess: (data, { email }) => {
       queryClient.setQueryData(['access', docId], data);
       onChange(data);
@@ -39,8 +40,19 @@ export default function SharePanel({
     },
   });
 
+  const remove = useMutation({
+    mutationFn: (userId: string) =>
+      apiFetch<Person[]>(`/api/documents/${docId}/share`, { method: 'DELETE', body: JSON.stringify({ userId }) }),
+    onSuccess: (data) => {
+      queryClient.setQueryData(['access', docId], data);
+      onChange(data);
+      setOk('');
+    },
+  });
+
   const onSubmit = handleSubmit((values) => {
     setOk('');
+    remove.reset();
     share.mutate(values);
   });
 
@@ -51,7 +63,40 @@ export default function SharePanel({
         {people.map((p) => (
           <li key={p.id}>
             {p.name} <span className="muted small">{p.email}</span>
-            {p.is_owner && <span className="badge">Owner</span>}
+            {p.is_owner ? (
+              <span className="badge">Owner</span>
+            ) : isOwner ? (
+              <>
+                {' '}
+                <select
+                  aria-label={`Role for ${p.name}`}
+                  value={p.role}
+                  disabled={share.isPending || remove.isPending}
+                  onChange={(e) => {
+                    setOk('');
+                    remove.reset();
+                    share.mutate({ email: p.email, role: e.target.value as ShareRole });
+                  }}
+                >
+                  <option value="viewer">Viewer</option>
+                  <option value="editor">Editor</option>
+                </select>{' '}
+                <button
+                  type="button"
+                  className="btn"
+                  disabled={remove.isPending}
+                  onClick={() => {
+                    share.reset();
+                    setOk('');
+                    remove.mutate(p.id);
+                  }}
+                >
+                  Remove
+                </button>
+              </>
+            ) : (
+              <span className="badge">{p.role === 'viewer' ? 'Viewer' : 'Editor'}</span>
+            )}
           </li>
         ))}
       </ul>
@@ -65,10 +110,16 @@ export default function SharePanel({
               pattern: { value: /^\S+@\S+\.\S+$/, message: 'Enter a valid email' },
             })}
           />
+          <select aria-label="Role" {...register('role')}>
+            <option value="viewer">Viewer</option>
+            <option value="editor">Editor</option>
+          </select>
           {errors.email && <p className="error" role="alert">{errors.email.message}</p>}
           <button className="btn primary" type="submit" disabled={share.isPending}>Share</button>
           <p className="muted small">Try bob@ajaia.test or carol@ajaia.test</p>
-          {share.error && <p className="error" role="alert">{share.error.message}</p>}
+          {(share.error || remove.error) && (
+            <p className="error" role="alert">{(share.error || remove.error)?.message}</p>
+          )}
           {ok && <p className="success">{ok}</p>}
         </form>
       ) : (

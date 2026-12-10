@@ -6,7 +6,7 @@ import { useRef } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { apiFetch } from '@/components/apiFetch';
 
-type Item = { id: string; title: string; updated_at: string; owner_name?: string };
+type Item = { id: string; title: string; updated_at: string; owner_name?: string; role?: 'viewer' | 'editor' };
 
 function when(s: string) {
   return new Date(s).toLocaleString();
@@ -100,7 +100,7 @@ export default function Dashboard({ initialData }: { initialData: Docs }) {
           {shared.map((d) => (
             <li key={d.id}>
               <Link href={`/docs/${d.id}`}>{d.title}</Link>
-              <span className="badge">Owner: {d.owner_name}</span>
+              <span className="badge">Owner: {d.owner_name} · {d.role === 'viewer' ? 'Viewer' : 'Editor'}</span>
               <span className="muted small">{when(d.updated_at)}</span>
             </li>
           ))}

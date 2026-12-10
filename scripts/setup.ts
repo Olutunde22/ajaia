@@ -21,6 +21,11 @@ async function main() {
     user_id text references users(id),
     primary key (document_id, user_id))`;
 
+  await sql`ALTER TABLE shares ADD COLUMN IF NOT EXISTS role text NOT NULL DEFAULT 'editor'`;
+  await sql`DO $$ BEGIN
+    ALTER TABLE shares ADD CONSTRAINT shares_role_check CHECK (role IN ('viewer','editor'));
+  EXCEPTION WHEN duplicate_object THEN NULL; END $$`;
+
   await sql`INSERT INTO users (id, name, email) VALUES
     ('alice','Alice','alice@ajaia.test'),
     ('bob','Bob','bob@ajaia.test'),
@@ -35,8 +40,8 @@ async function main() {
   await sql`INSERT INTO documents (id, owner_id, title, content)
     VALUES ('00000000-0000-0000-0000-000000000001','alice','Welcome to Ajaia Docs', ${welcome})
     ON CONFLICT DO NOTHING`;
-  await sql`INSERT INTO shares (document_id, user_id)
-    VALUES ('00000000-0000-0000-0000-000000000001','bob') ON CONFLICT DO NOTHING`;
+  await sql`INSERT INTO shares (document_id, user_id, role)
+    VALUES ('00000000-0000-0000-0000-000000000001','bob','editor') ON CONFLICT DO NOTHING`;
 
   console.log('Database ready.');
 }

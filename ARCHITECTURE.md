@@ -19,20 +19,22 @@ On the client, **TanStack Query** handles the document list and every mutation: 
 ```
 users(id, name, email)
 documents(id uuid, owner_id → users, title, content html, created_at, updated_at)
-shares(document_id → documents, user_id → users)   -- PK (document_id, user_id)
+shares(document_id → documents, user_id → users, role 'viewer'|'editor')   -- PK (document_id, user_id)
 ```
 Content is stored as **HTML**. TipTap reads and writes HTML, and imports turn into HTML too, so one format carries the editor, storage and import. The tradeoff is that structured diffing (for version history or merges) would be harder than with ProseMirror JSON.
 
 ## Access logic
 `lib/access.ts` holds pure functions:
-- `canAccess(doc, userId, sharedIds)`: the owner or a shared user can **read and edit**.
-- `canManage(doc, userId)`: only the owner can **share**.
+- `roleFor(doc, userId, shares)` returns `owner`, `editor`, `viewer` or nothing.
+- `canAccess`: any role can **read**.
+- `canEdit`: the owner or an editor can **write**. PATCH returns 403 for viewers, and the UI makes the editor read-only.
+- `canManage`: only the owner can **share, change roles or unshare**.
 
 Every API route and page goes through `authDoc()` / `loadDoc()` in `lib/api.ts`, so the server checks these rules on every request. Keeping them as pure functions also makes them easy to unit-test.
 
 ## Key decisions
 - **Mock auth:** the user picks one of three seeded users, and an httpOnly cookie stores the user id. This keeps the time on sharing logic, which is the part being evaluated, instead of on login. It is **not secure** (anyone can choose any user), and the README says so.
-- **Shared users edit:** one access level keeps the demo clear. Alice shares, Bob edits, and Alice sees the change.
+- **Roles (stretch):** I first built a single shared-editor level to get the core loop working, then added Viewer/Editor with time to spare. It's one `role` column with a CHECK constraint. Re-sharing upserts the role, and unsharing deletes the row, so access is revoked on the next request.
 - **Autosave:** a debounced PATCH (800 ms) with a visible status. The server updates only the fields sent (`COALESCE`), so a title save can't overwrite newer content.
 - **Import creates a new document** instead of merging into an existing one. That is simpler to understand and cannot destroy work.
 - **Schema setup** is a one-time script (`npm run db:setup`) rather than running on every request, which avoids races on serverless cold starts.
@@ -55,11 +57,11 @@ Fixes applied from its hardening notes:
 Known and accepted: the mock login means anyone can act as any user, so the app is for demos only. HTML is not yet sanitized on the server; it is safe only because of the editor's schema. There are no per-user rate limits. `npm audit` flags `postcss` inside Next.js. postcss runs only at build time on our own CSS and never sees user input, so it isn't reachable. The only fix is upgrading to Next 16, a breaking change that is deferred.
 
 ## Deliberately cut
-Real-time co-editing (two editors open at once means the last write wins), read-only/commenter roles, unsharing, delete, version history, export, comments, real auth.
+Real-time co-editing (two editors open at once means the last write wins), commenter role, delete, version history, PDF export, comments, real auth.
 
 ## Next 2–4 hours
 1. Real auth (magic link or OAuth) to replace the user picker.
-2. Viewer/editor roles and unsharing (add a `role` column on `shares`).
+2. Server-side HTML sanitizing and per-user rate limits.
 3. Version snapshots on save, plus a restore option.
 4. Conflict warning: send `updated_at` with each save and reject stale writes.
-5. Export to Markdown/PDF.
+5. PDF export.

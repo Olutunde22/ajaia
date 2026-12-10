@@ -2,7 +2,7 @@
 
 **Candidate:** Olutunde Solabi
 
-- **Live app:** _LIVE_URL_
+- **Live app:** https://ajaia-self.vercel.app/
 - **Source:** https://github.com/Olutunde22/ajaia (a copy is also in this folder)
 - **Walkthrough video:** see `VIDEO_URL.txt`
 
@@ -12,7 +12,7 @@ Mock login with no passwords: pick a user on the login page.
 - **bob@ajaia.test:** sees that doc under "Shared with me"
 - **carol@ajaia.test:** no access to anything until something is shared with her
 
-**Suggested 2-minute check:** sign in as Alice and create a doc. Format it, rename it, then refresh to see that it persisted. Import a .md file. Share the doc with carol@ajaia.test. Log out, sign in as Carol, and open it under "Shared with me".
+**Suggested 2-minute check:** sign in as Alice and create a doc. Format it, rename it, then refresh to see that it persisted. Import a .md file. Share the doc with carol@ajaia.test as **Viewer**. Log out, sign in as Carol, and open it under "Shared with me": it is read-only. Back as Alice, switch Carol to **Editor**, and Carol can now edit. Try **Download .md**.
 
 ## What's in this folder
 | File | Contents |
@@ -31,13 +31,15 @@ Mock login with no passwords: pick a user on the login page.
 | Create / rename / edit / save / reopen | ✅ Working (autosave with a status indicator) |
 | Rich text: bold, italic, underline, H1/H2, bulleted and numbered lists | ✅ Working |
 | File upload: .txt / .md / .docx (≤2 MB) → new document | ✅ Working |
-| Sharing: owner, share by email, owned vs shared views | ✅ Working (shared users can edit; only the owner can share) |
+| Sharing: owner, share by email, owned vs shared views | ✅ Working, with **Viewer/Editor roles** and unsharing (stretch) |
+| Export to Markdown | ✅ Working (stretch) |
+| Security hardening | ✅ Zip-bomb guard, generic import errors, security headers (from a structured security audit) |
 | Persistence: Postgres (Neon), formatting stored as HTML | ✅ Working |
 | Validation and error handling (401/403/404/400 with UI messages) | ✅ Working |
-| Automated tests | ✅ 11 Vitest tests |
+| Automated tests | ✅ 19 Vitest tests |
 | Deployment | ✅ Vercel + Neon, both on free tiers |
 | Auth | ⚠️ Simulated (pick a seeded user). Not secure; on purpose for the timebox |
 
-**Not built (on purpose):** real-time co-editing (the last save wins), read-only roles, unsharing, delete, version history, export, comments.
+**Not built (on purpose):** real-time co-editing (the last save wins), delete, version history, PDF export, comments.
 
-**Next 2–4 hours:** real auth; viewer/editor roles and unsharing; version snapshots; a stale-write conflict warning; Markdown/PDF export.
+**Next 2–4 hours:** real auth; version snapshots with restore; a stale-write conflict warning; server-side HTML sanitizing; rate limits.

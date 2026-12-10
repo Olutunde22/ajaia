@@ -9,6 +9,7 @@ import { EditorContent, useEditor } from '@tiptap/react';
 import StarterKit from '@tiptap/starter-kit';
 import Underline from '@tiptap/extension-underline';
 import Toolbar from '@/components/Toolbar';
+import { downloadMarkdown } from '@/components/exportMarkdown';
 import SharePanel, { type Person } from '@/components/SharePanel';
 
 type Status = 'saved' | 'saving' | 'error';
@@ -16,10 +17,12 @@ type Status = 'saved' | 'saving' | 'error';
 export default function DocEditor({
   doc,
   isOwner,
+  canEdit,
   initialAccess,
 }: {
   doc: { id: string; title: string; content: string };
   isOwner: boolean;
+  canEdit: boolean;
   initialAccess: Person[];
 }) {
   const [status, setStatus] = useState<Status>('saved');
@@ -49,7 +52,9 @@ export default function DocEditor({
     extensions: [StarterKit, Underline],
     content: doc.content,
     immediatelyRender: false,
+    editable: canEdit,
     onUpdate: ({ editor }) => {
+      if (!canEdit) return;
       setStatus('saving');
       if (timer.current) clearTimeout(timer.current);
       timer.current = setTimeout(() => {
@@ -68,7 +73,7 @@ export default function DocEditor({
 
   async function saveTitle() {
     const value = getValues('title');
-    if (!(await trigger('title')) || value.trim() === lastTitle.current) return;
+    if (!canEdit || !(await trigger('title')) || value.trim() === lastTitle.current) return;
     setStatus('saving');
     titleMutation.mutate(value, {
       onSuccess: () => {
@@ -90,8 +95,22 @@ export default function DocEditor({
     <div>
       <div className="doc-top">
         <Link href="/">&larr; All documents</Link>
-        <span className={`status ${status}`}>
-          {status === 'saved' ? 'Saved' : status === 'saving' ? 'Saving…' : 'Error saving — retrying on next edit'}
+        <span>
+          <button
+            type="button"
+            className="btn"
+            onClick={() => editor && downloadMarkdown(getValues('title'), editor.getHTML())}
+            disabled={!editor}
+          >
+            Download .md
+          </button>{' '}
+          {canEdit ? (
+            <span className={`status ${status}`}>
+              {status === 'saved' ? 'Saved' : status === 'saving' ? 'Saving…' : 'Error saving — retrying on next edit'}
+            </span>
+          ) : (
+            <span className="badge">View only</span>
+          )}
         </span>
       </div>
       <div className="doc-layout">
@@ -109,10 +128,11 @@ export default function DocEditor({
               if (titleTimer.current) clearTimeout(titleTimer.current);
               saveTitle();
             }}
+            readOnly={!canEdit}
             aria-label="Document title"
           />
           {titleError && <p className="error" role="alert">{titleError}</p>}
-          <Toolbar editor={editor} />
+          {canEdit && <Toolbar editor={editor} />}
           <div className="page">
             <EditorContent editor={editor} />
           </div>
