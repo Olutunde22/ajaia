@@ -2,6 +2,9 @@
 
 import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
+import { useForm } from 'react-hook-form';
+import { useMutation } from '@tanstack/react-query';
+import { apiFetch } from '@/components/apiFetch';
 import { EditorContent, useEditor } from '@tiptap/react';
 import StarterKit from '@tiptap/starter-kit';
 import Underline from '@tiptap/extension-underline';
@@ -19,19 +22,28 @@ export default function DocEditor({
   isOwner: boolean;
   initialAccess: Person[];
 }) {
-  const [title, setTitle] = useState(doc.title);
-  const [titleError, setTitleError] = useState('');
   const [status, setStatus] = useState<Status>('saved');
   const [people, setPeople] = useState(initialAccess);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const titleTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const lastTitle = useRef(doc.title);
 
-  async function patch(body: { title?: string; content?: string }) {
-    const r = await fetch(`/api/documents/${doc.id}`, { method: 'PATCH', body: JSON.stringify(body) });
-    const d = await r.json().catch(() => ({}));
-    if (!r.ok) throw new Error(d.error || 'Save failed');
-  }
+  const {
+    register,
+    getValues,
+    trigger,
+    formState: { errors },
+  } = useForm<{ title: string }>({ defaultValues: { title: doc.title }, mode: 'onChange' });
+
+  const save = useMutation({
+    mutationFn: (body: { title?: string; content?: string }) =>
+      apiFetch(`/api/documents/${doc.id}`, { method: 'PATCH', body: JSON.stringify(body) }),
+  });
+
+  const titleMutation = useMutation({
+    mutationFn: (title: string) =>
+      apiFetch(`/api/documents/${doc.id}`, { method: 'PATCH', body: JSON.stringify({ title }) }),
+  });
 
   const editor = useEditor({
     extensions: [StarterKit, Underline],
@@ -40,13 +52,11 @@ export default function DocEditor({
     onUpdate: ({ editor }) => {
       setStatus('saving');
       if (timer.current) clearTimeout(timer.current);
-      timer.current = setTimeout(async () => {
-        try {
-          await patch({ content: editor.getHTML() });
-          setStatus('saved');
-        } catch {
-          setStatus('error');
-        }
+      timer.current = setTimeout(() => {
+        save.mutate(
+          { content: editor.getHTML() },
+          { onSuccess: () => setStatus('saved'), onError: () => setStatus('error') }
+        );
       }, 800);
     },
   });
@@ -56,33 +66,25 @@ export default function DocEditor({
     if (titleTimer.current) clearTimeout(titleTimer.current);
   }, []);
 
-  async function saveTitle(value: string) {
-    if (value.trim() === lastTitle.current) {
-      setTitleError('');
-      return;
-    }
+  async function saveTitle() {
+    const value = getValues('title');
+    if (!(await trigger('title')) || value.trim() === lastTitle.current) return;
     setStatus('saving');
-    try {
-      await patch({ title: value });
-      lastTitle.current = value.trim();
-      setTitleError('');
-      setStatus('saved');
-    } catch (e) {
-      setTitleError((e as Error).message);
-      setStatus('error');
-    }
+    titleMutation.mutate(value, {
+      onSuccess: () => {
+        lastTitle.current = value.trim();
+        setStatus('saved');
+      },
+      onError: () => setStatus('error'),
+    });
   }
 
-  function onTitleChange(v: string) {
-    setTitle(v);
-    if (titleTimer.current) clearTimeout(titleTimer.current);
-    titleTimer.current = setTimeout(() => saveTitle(v), 800);
-  }
-
-  function onTitleBlur() {
-    if (titleTimer.current) clearTimeout(titleTimer.current);
-    saveTitle(title);
-  }
+  const titleField = register('title', {
+    required: 'Title is required',
+    maxLength: { value: 200, message: 'Title must be 200 characters or fewer' },
+    validate: (v) => v.trim().length > 0 || 'Title is required',
+  });
+  const titleError = errors.title?.message || (titleMutation.isError ? titleMutation.error.message : '');
 
   return (
     <div>
@@ -96,9 +98,17 @@ export default function DocEditor({
         <div className="doc-main">
           <input
             className="title-input"
-            value={title}
-            onChange={(e) => onTitleChange(e.target.value)}
-            onBlur={onTitleBlur}
+            {...titleField}
+            onChange={(e) => {
+              titleField.onChange(e);
+              if (titleTimer.current) clearTimeout(titleTimer.current);
+              titleTimer.current = setTimeout(saveTitle, 800);
+            }}
+            onBlur={(e) => {
+              titleField.onBlur(e);
+              if (titleTimer.current) clearTimeout(titleTimer.current);
+              saveTitle();
+            }}
             aria-label="Document title"
           />
           {titleError && <p className="error" role="alert">{titleError}</p>}

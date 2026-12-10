@@ -13,7 +13,7 @@ The timebox was about 3 hours, so I aimed for one complete, deployed loop: **cre
 | Hosting | Vercel (free) | Redeploys on every push |
 | Tests | Vitest | Fast, and needs no setup for pure functions |
 
-No state or form libraries (Redux, TanStack Query, React Hook Form). Most data loads in server components, and the only forms are the title field and the share-by-email input. Adding those libraries would add dependencies without changing what the app does.
+On the client, **TanStack Query** handles the document list and every mutation: create, import, share and autosave. It gives one consistent way to show loading and errors and to refresh after changes. The server page passes the first load in as `initialData`, so the first render needs no spinner. **React Hook Form** validates the title and share-email fields on the client, using the same rules as the server (required, 200-character limit, email format). The server still enforces them either way.
 
 ## Data model
 ```

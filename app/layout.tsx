@@ -3,6 +3,7 @@ import Link from 'next/link';
 import './globals.css';
 import { getCurrentUser } from '@/lib/user';
 import { logout } from '@/app/actions';
+import Providers from '@/components/Providers';
 
 export const metadata: Metadata = { title: 'Ajaia Docs', description: 'Simple collaborative documents' };
 export const dynamic = 'force-dynamic';
@@ -23,7 +24,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
             </div>
           )}
         </header>
-        <main className="main">{children}</main>
+        <main className="main"><Providers>{children}</Providers></main>
       </body>
     </html>
   );

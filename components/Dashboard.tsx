@@ -2,7 +2,9 @@
 
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { useEffect, useRef, useState } from 'react';
+import { useRef } from 'react';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { apiFetch } from '@/components/apiFetch';
 
 type Item = { id: string; title: string; updated_at: string; owner_name?: string };
 
@@ -10,57 +12,51 @@ function when(s: string) {
   return new Date(s).toLocaleString();
 }
 
-export default function Dashboard() {
+type Docs = { owned: Item[]; shared: Item[] };
+
+export default function Dashboard({ initialData }: { initialData: Docs }) {
   const router = useRouter();
+  const queryClient = useQueryClient();
   const fileRef = useRef<HTMLInputElement>(null);
-  const [owned, setOwned] = useState<Item[]>([]);
-  const [shared, setShared] = useState<Item[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState('');
-  const [busy, setBusy] = useState(false);
 
-  useEffect(() => {
-    fetch('/api/documents')
-      .then(async (r) => {
-        const d = await r.json();
-        if (!r.ok) throw new Error(d.error || 'Failed to load documents');
-        setOwned(d.owned);
-        setShared(d.shared);
-      })
-      .catch((e) => setError(e.message))
-      .finally(() => setLoading(false));
-  }, []);
+  const { data, error: loadError } = useQuery({
+    queryKey: ['documents'],
+    queryFn: () => apiFetch<Docs>('/api/documents'),
+    initialData,
+  });
+  const { owned, shared } = data;
 
-  async function create() {
-    setError('');
-    setBusy(true);
-    try {
-      const r = await fetch('/api/documents', { method: 'POST', body: JSON.stringify({}) });
-      const d = await r.json();
-      if (!r.ok) throw new Error(d.error || 'Could not create document');
-      router.push(`/docs/${d.id}`);
-    } catch (e) {
-      setError((e as Error).message);
-      setBusy(false);
-    }
-  }
+  const createDoc = useMutation({
+    mutationFn: () => apiFetch<{ id: string }>('/api/documents', { method: 'POST', body: JSON.stringify({}) }),
+    onSuccess: (d) => router.push(`/docs/${d.id}`),
+  });
 
-  async function upload(file: File) {
-    setError('');
-    setBusy(true);
-    try {
+  const importDoc = useMutation({
+    mutationFn: (file: File) => {
       const fd = new FormData();
       fd.append('file', file);
-      const r = await fetch('/api/import', { method: 'POST', body: fd });
-      const d = await r.json();
-      if (!r.ok) throw new Error(d.error || 'Import failed');
+      return apiFetch<{ id: string }>('/api/import', { method: 'POST', body: fd });
+    },
+    onSuccess: (d) => {
+      queryClient.invalidateQueries({ queryKey: ['documents'] });
       router.push(`/docs/${d.id}`);
-    } catch (e) {
-      setError((e as Error).message);
-      setBusy(false);
-    } finally {
+    },
+    onSettled: () => {
       if (fileRef.current) fileRef.current.value = '';
-    }
+    },
+  });
+
+  const busy = createDoc.isPending || importDoc.isPending || createDoc.isSuccess || importDoc.isSuccess;
+  const error = createDoc.error?.message || importDoc.error?.message || (loadError ? loadError.message : '');
+
+  function create() {
+    importDoc.reset();
+    createDoc.mutate();
+  }
+
+  function upload(file: File) {
+    createDoc.reset();
+    importDoc.mutate(file);
   }
 
   return (
@@ -83,7 +79,7 @@ export default function Dashboard() {
       {error && <p className="error" role="alert">{error}</p>}
 
       <h2>My documents</h2>
-      {loading ? <p className="muted">Loading…</p> : owned.length === 0 ? (
+      {owned.length === 0 ? (
         <p className="muted">You have no documents yet. Create one or import a file.</p>
       ) : (
         <ul className="doc-list">
@@ -97,7 +93,7 @@ export default function Dashboard() {
       )}
 
       <h2>Shared with me</h2>
-      {loading ? null : shared.length === 0 ? (
+      {shared.length === 0 ? (
         <p className="muted">No documents have been shared with you.</p>
       ) : (
         <ul className="doc-list">

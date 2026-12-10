@@ -16,7 +16,7 @@
 - **Rejected creating the schema on each request.** The review pointed out that this can race on serverless cold starts. It became a one-time `db:setup` script.
 - **Fixed a data-loss bug in the generated save endpoint.** PATCH rewrote both title and content using values read at the start of the request, so a title save that overlapped an autosave could restore old content. It now updates only the fields sent (`COALESCE`).
 - **Cut suggested extras:** delete, a read-only role, and separate Save and autosave. None was required, and each added UI states to test.
-- **Declined TanStack Query and React Hook Form.** I asked how long they'd take. They would have added about 45 minutes and dependencies with no gain for the reviewer, given the app has one small form and server-side data loading.
+- **Overrode the AI on TanStack Query and React Hook Form.** The assistant advised skipping them to save time. I added them anyway because they are the patterns I'd use in a production codebase: consistent mutation and error states, and client validation that mirrors the server rules. The server-side initial load was kept as `initialData`.
 - **Deployment through the Vercel dashboard (GitHub import)** instead of the CLI flow that was suggested. That way setup was one less tool for me.
 
 ## How I verified
