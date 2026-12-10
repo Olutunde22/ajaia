@@ -37,7 +37,8 @@ To test sharing, sign up two accounts and share a document between them.
 | Security hardening | ✅ Zip-bomb guard, generic import errors, security headers (from a structured security audit) |
 | Persistence: Postgres (Neon), formatting stored as HTML | ✅ Working |
 | Validation and error handling (401/403/404/400 with UI messages) | ✅ Working |
-| Automated tests | ✅ 29 Vitest tests |
+| Automated tests | ✅ 33 Vitest tests |
+| Search | ✅ Filter by title or content; results update as you type (stretch) |
 | Deployment | ✅ Vercel + Neon, both on free tiers |
 | Auth | ✅ Real email + password via Neon Managed Better Auth |
 | Version history | ✅ Snapshots on every save (throttled, 50 max); full UI with preview and restore (stretch) |

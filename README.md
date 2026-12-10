@@ -20,7 +20,9 @@ To test sharing, sign up two accounts and share a document between them.
 - **Export:** **Download .md** turns the document into Markdown. **Export PDF** opens the print dialog with print styles that show only the page.
 - **Delete:** the owner can delete a document after a confirmation.
 - **Rate limits and sanitizing:** per-user limits are stored in Postgres, so they hold across serverless instances, and the server returns 429 when they are hit. Stored HTML is sanitized on the server with an allowlist that matches the editor's schema.
-- **Version snapshots:** every content save snapshots the previous version (throttled to one per 2 minutes). Up to 50 versions are kept per document.
+- **Search:** filter documents by title or content from the dashboard — results update as you type.
+- **Conflict detection:** before each autosave the client checks the server's `updated_at`; if someone else saved in the meantime a warning banner appears with a Reload option.
+- **Version snapshots:** every content save snapshots the previous version (throttled to one per 2 minutes). Up to 50 versions are kept per document, with a preview and restore UI.
 - **Access control:** checked on the server for every request. Responses are 401 (not signed in), 403 (no access), 404 (not found) or 400 (validation).
 
 ## Run locally
@@ -60,7 +62,7 @@ npm run build
 
 ## Not included (on purpose)
 
-Real-time co-editing, a version-history UI (the API exists, but there is no UI yet), search UI, and comments. See ARCHITECTURE.md for why and what I'd build next.
+Real-time co-editing (Vercel serverless has no persistent process for WebSockets) and comments. See ARCHITECTURE.md for why and what I'd build next.
 
 ## Docs
 
