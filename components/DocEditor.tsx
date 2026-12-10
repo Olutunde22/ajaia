@@ -11,6 +11,9 @@ import Underline from '@tiptap/extension-underline';
 import Toolbar from '@/components/Toolbar';
 import { downloadMarkdown } from '@/components/exportMarkdown';
 import SharePanel, { type Person } from '@/components/SharePanel';
+import Avatar from '@/components/Avatar';
+import { TextLines } from '@/components/Skeletons';
+import { IconDownload } from '@/components/icons';
 
 type Status = 'saved' | 'saving' | 'error';
 
@@ -27,6 +30,9 @@ export default function DocEditor({
 }) {
   const [status, setStatus] = useState<Status>('saved');
   const [people, setPeople] = useState(initialAccess);
+  const [shareOpen, setShareOpen] = useState(false);
+  const shareRef = useRef<HTMLDivElement>(null);
+  const [liveTitle, setLiveTitle] = useState(doc.title);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const titleTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const lastTitle = useRef(doc.title);
@@ -71,6 +77,20 @@ export default function DocEditor({
     if (titleTimer.current) clearTimeout(titleTimer.current);
   }, []);
 
+  useEffect(() => {
+    if (!shareOpen) return;
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && setShareOpen(false);
+    const onDown = (e: MouseEvent) => {
+      if (shareRef.current && !shareRef.current.contains(e.target as Node)) setShareOpen(false);
+    };
+    document.addEventListener('keydown', onKey);
+    document.addEventListener('mousedown', onDown);
+    return () => {
+      document.removeEventListener('keydown', onKey);
+      document.removeEventListener('mousedown', onDown);
+    };
+  }, [shareOpen]);
+
   async function saveTitle() {
     const value = getValues('title');
     if (!canEdit || !(await trigger('title')) || value.trim() === lastTitle.current) return;
@@ -91,35 +111,76 @@ export default function DocEditor({
   });
   const titleError = errors.title?.message || (titleMutation.isError ? titleMutation.error.message : '');
 
+  const stack = people.slice(0, 4);
+  const extra = people.length - stack.length;
+
   return (
     <div>
-      <div className="doc-top">
-        <Link href="/">&larr; All documents</Link>
-        <span>
+      <div className="topbar">
+        <div className="topbar-left">
+          <nav className="crumbs" aria-label="Breadcrumb">
+            <Link href="/">Home</Link>
+            <span aria-hidden="true">/</span>
+            <span className="current">{liveTitle.trim() || 'Untitled'}</span>
+          </nav>
+          {canEdit ? (
+            <span className={`status-pill${status === 'error' ? ' error-pill' : ''}`} role="status">
+              <span className={`dot${status === 'saving' ? ' dot-saving' : status === 'error' ? ' dot-error' : ''}`} />
+              {status === 'saved' ? 'Saved' : status === 'saving' ? 'Saving…' : 'Error saving — retrying on next edit'}
+            </span>
+          ) : (
+            <span className="badge">View only</span>
+          )}
+        </div>
+        <div className="topbar-right">
+          <div className="avatar-stack hide-sm" aria-label="People with access">
+            {stack.map((p) => (
+              <Avatar key={p.id} id={p.id} name={p.name} size={24} title={`${p.name} (${p.email})`} />
+            ))}
+            {extra > 0 && <span className="avatar-more" title={`${extra} more`}>+{extra}</span>}
+          </div>
           <button
             type="button"
             className="btn"
             onClick={() => editor && downloadMarkdown(getValues('title'), editor.getHTML())}
             disabled={!editor}
           >
-            Download .md
-          </button>{' '}
-          {canEdit ? (
-            <span className={`status ${status}`}>
-              {status === 'saved' ? 'Saved' : status === 'saving' ? 'Saving…' : 'Error saving — retrying on next edit'}
-            </span>
-          ) : (
-            <span className="badge">View only</span>
-          )}
-        </span>
+            <IconDownload /> <span className="hide-sm">Download .md</span>
+          </button>
+          <div className="share-wrap" ref={shareRef}>
+            <button
+              type="button"
+              className="btn btn-primary"
+              aria-expanded={shareOpen}
+              aria-haspopup="dialog"
+              onClick={() => setShareOpen((o) => !o)}
+            >
+              Share
+            </button>
+            {shareOpen && (
+              <div className="popover" role="dialog" aria-label="Share document">
+                <SharePanel
+                  docId={doc.id}
+                  isOwner={isOwner}
+                  people={people}
+                  onChange={setPeople}
+                  title={liveTitle.trim() || undefined}
+                  onClose={() => setShareOpen(false)}
+                />
+              </div>
+            )}
+          </div>
+        </div>
       </div>
-      <div className="doc-layout">
-        <div className="doc-main">
+      <div className="page-wrap">
+        <div className="page">
           <input
             className="title-input"
+            placeholder="Untitled"
             {...titleField}
             onChange={(e) => {
               titleField.onChange(e);
+              setLiveTitle(e.target.value);
               if (titleTimer.current) clearTimeout(titleTimer.current);
               titleTimer.current = setTimeout(saveTitle, 800);
             }}
@@ -133,11 +194,8 @@ export default function DocEditor({
           />
           {titleError && <p className="error" role="alert">{titleError}</p>}
           {canEdit && <Toolbar editor={editor} />}
-          <div className="page">
-            <EditorContent editor={editor} />
-          </div>
+          {editor ? <EditorContent editor={editor} /> : <TextLines />}
         </div>
-        <SharePanel docId={doc.id} isOwner={isOwner} people={people} onChange={setPeople} />
       </div>
     </div>
   );

@@ -4,6 +4,9 @@ import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { apiFetch } from '@/components/apiFetch';
+import Avatar from '@/components/Avatar';
+import Spinner from '@/components/Spinner';
+import { IconClose } from '@/components/icons';
 
 export type Person = { id: string; name: string; email: string; is_owner: boolean; role: 'owner' | 'viewer' | 'editor' };
 type ShareRole = 'viewer' | 'editor';
@@ -13,11 +16,15 @@ export default function SharePanel({
   isOwner,
   people,
   onChange,
+  title,
+  onClose,
 }: {
   docId: string;
   isOwner: boolean;
   people: Person[];
   onChange: (p: Person[]) => void;
+  title?: string;
+  onClose?: () => void;
 }) {
   const queryClient = useQueryClient();
   const [ok, setOk] = useState('');
@@ -57,18 +64,61 @@ export default function SharePanel({
   });
 
   return (
-    <aside className="share">
-      <h3>People with access</h3>
-      <ul>
+    <div className="share">
+      <div className="popover-head">
+        <h2>{title ? `Share \u201c${title}\u201d` : 'Share'}</h2>
+        {onClose && (
+          <button type="button" className="icon-btn" aria-label="Close share panel" onClick={onClose}>
+            <IconClose />
+          </button>
+        )}
+      </div>
+      {isOwner ? (
+        <form onSubmit={onSubmit} noValidate>
+          <div className="share-form-row">
+            <input
+              type="email"
+              className="input"
+              placeholder="Email address"
+              aria-label="Email address"
+              {...register('email', {
+                required: 'Email is required',
+                pattern: { value: /^\S+@\S+\.\S+$/, message: 'Enter a valid email' },
+              })}
+            />
+            <select className="select" aria-label="Role" {...register('role')}>
+              <option value="viewer">Viewer</option>
+              <option value="editor">Editor</option>
+            </select>
+            <button className="btn btn-primary" style={{ height: 36 }} type="submit" disabled={share.isPending}>
+              {share.isPending ? <><Spinner /> Sharing…</> : 'Share'}
+            </button>
+          </div>
+          {errors.email && <p className="error" role="alert">{errors.email.message}</p>}
+          <p className="share-hint">Try bob@ajaia.test or carol@ajaia.test</p>
+          {(share.error || remove.error) && (
+            <p className="error" role="alert">{(share.error || remove.error)?.message}</p>
+          )}
+          {ok && <p className="success">{ok}</p>}
+        </form>
+      ) : (
+        <p className="muted">Shared with you by {owner?.name ?? 'the owner'}</p>
+      )}
+      <h3 className="people-label">People with access</h3>
+      <ul className="people">
         {people.map((p) => (
-          <li key={p.id}>
-            {p.name} <span className="muted small">{p.email}</span>
+          <li key={p.id} className="person">
+            <Avatar id={p.id} name={p.name} />
+            <span className="user-meta">
+              <span className="user-name">{p.name}</span>
+              <span className="user-email">{p.email}</span>
+            </span>
             {p.is_owner ? (
-              <span className="badge">Owner</span>
+              <span className="person-role">Owner</span>
             ) : isOwner ? (
-              <>
-                {' '}
+              <span className="person-actions">
                 <select
+                  className="select compact"
                   aria-label={`Role for ${p.name}`}
                   value={p.role}
                   disabled={share.isPending || remove.isPending}
@@ -80,51 +130,27 @@ export default function SharePanel({
                 >
                   <option value="viewer">Viewer</option>
                   <option value="editor">Editor</option>
-                </select>{' '}
+                </select>
                 <button
                   type="button"
-                  className="btn"
-                  disabled={remove.isPending}
+                  className="btn btn-ghost btn-danger btn-sm"
+                  disabled={remove.isPending || share.isPending}
                   onClick={() => {
                     share.reset();
                     setOk('');
                     remove.mutate(p.id);
                   }}
                 >
+                  {remove.isPending && remove.variables === p.id ? <Spinner /> : null}
                   Remove
                 </button>
-              </>
+              </span>
             ) : (
-              <span className="badge">{p.role === 'viewer' ? 'Viewer' : 'Editor'}</span>
+              <span className="person-role">{p.role === 'viewer' ? 'Viewer' : 'Editor'}</span>
             )}
           </li>
         ))}
       </ul>
-      {isOwner ? (
-        <form onSubmit={onSubmit} noValidate>
-          <input
-            type="email"
-            placeholder="Email address"
-            {...register('email', {
-              required: 'Email is required',
-              pattern: { value: /^\S+@\S+\.\S+$/, message: 'Enter a valid email' },
-            })}
-          />
-          <select aria-label="Role" {...register('role')}>
-            <option value="viewer">Viewer</option>
-            <option value="editor">Editor</option>
-          </select>
-          {errors.email && <p className="error" role="alert">{errors.email.message}</p>}
-          <button className="btn primary" type="submit" disabled={share.isPending}>Share</button>
-          <p className="muted small">Try bob@ajaia.test or carol@ajaia.test</p>
-          {(share.error || remove.error) && (
-            <p className="error" role="alert">{(share.error || remove.error)?.message}</p>
-          )}
-          {ok && <p className="success">{ok}</p>}
-        </form>
-      ) : (
-        <p className="muted">Shared with you by {owner?.name ?? 'the owner'}</p>
-      )}
-    </aside>
+    </div>
   );
 }

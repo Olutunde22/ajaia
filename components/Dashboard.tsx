@@ -5,6 +5,8 @@ import { useRouter } from 'next/navigation';
 import { useRef } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { apiFetch } from '@/components/apiFetch';
+import Spinner from '@/components/Spinner';
+import { IconDoc, IconPlus, IconUpload } from '@/components/icons';
 
 type Item = { id: string; title: string; updated_at: string; owner_name?: string; role?: 'viewer' | 'editor' };
 
@@ -19,7 +21,7 @@ export default function Dashboard({ initialData }: { initialData: Docs }) {
   const queryClient = useQueryClient();
   const fileRef = useRef<HTMLInputElement>(null);
 
-  const { data, error: loadError } = useQuery({
+  const { data, error: loadError, isFetching } = useQuery({
     queryKey: ['documents'],
     queryFn: () => apiFetch<Docs>('/api/documents'),
     initialData,
@@ -59,53 +61,86 @@ export default function Dashboard({ initialData }: { initialData: Docs }) {
     importDoc.mutate(file);
   }
 
+  const section = (
+    label: string,
+    items: Item[],
+    isShared: boolean,
+    empty: React.ReactNode
+  ) => (
+    <section className="section" aria-label={label}>
+      <h2 className="section-label">
+        {label} <span className="badge">{items.length}</span>
+        {isFetching && <Spinner />}
+      </h2>
+      {items.length === 0 ? (
+        empty
+      ) : (
+        <ul className="doc-list">
+          {items.map((d) => (
+            <li key={d.id}>
+              <Link href={`/docs/${d.id}`} className="doc-row">
+                <span className={`doc-icon${isShared ? ' shared' : ''}`}><IconDoc /></span>
+                <span className="doc-text">
+                  <span className="doc-title">{d.title}</span>
+                  <span className="doc-meta">
+                    Edited {when(d.updated_at)}
+                    {isShared && (
+                      <>
+                        <span>· Owner: {d.owner_name}</span>
+                        <span className={`badge${d.role === 'viewer' ? '' : ' badge-accent'}`}>
+                          {d.role === 'viewer' ? 'Viewer' : 'Editor'}
+                        </span>
+                      </>
+                    )}
+                  </span>
+                </span>
+              </Link>
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
+  );
+
   return (
-    <div className="card">
-      <div className="actions">
-        <button className="btn primary" onClick={create} disabled={busy}>New document</button>
-        <label className="btn">
-          Import file
-          <input
-            ref={fileRef}
-            type="file"
-            accept=".txt,.md,.docx"
-            hidden
-            disabled={busy}
-            onChange={(e) => e.target.files?.[0] && upload(e.target.files[0])}
-          />
-        </label>
+    <div className="dash">
+      <div className="dash-header">
+        <div>
+          <h1>Home</h1>
+          <p className="dash-sub">Documents you own and documents shared with you</p>
+        </div>
+        <div className="dash-actions">
+          <label className="btn" aria-disabled={busy}>
+            {importDoc.isPending ? <Spinner /> : <IconUpload />}
+            {importDoc.isPending ? 'Importing…' : 'Import file'}
+            <input
+              ref={fileRef}
+              type="file"
+              accept=".txt,.md,.docx"
+              hidden
+              disabled={busy}
+              onChange={(e) => e.target.files?.[0] && upload(e.target.files[0])}
+            />
+          </label>
+          <button className="btn btn-primary" onClick={create} disabled={busy}>
+            {createDoc.isPending ? <Spinner /> : <IconPlus />}
+            {createDoc.isPending ? 'Creating…' : 'New document'}
+          </button>
+        </div>
       </div>
-      <p className="muted small">Supported: .txt, .md, .docx up to 2 MB — creates a new document</p>
-      {error && <p className="error" role="alert">{error}</p>}
+      <p className="muted small dash-help">Supported: .txt, .md, .docx up to 2 MB — creates a new document</p>
+      {error && <div className="alert" role="alert">{error}</div>}
 
-      <h2>My documents</h2>
-      {owned.length === 0 ? (
-        <p className="muted">You have no documents yet. Create one or import a file.</p>
-      ) : (
-        <ul className="doc-list">
-          {owned.map((d) => (
-            <li key={d.id}>
-              <Link href={`/docs/${d.id}`}>{d.title}</Link>
-              <span className="muted small">{when(d.updated_at)}</span>
-            </li>
-          ))}
-        </ul>
+      {section(
+        'My documents',
+        owned,
+        false,
+        <div className="empty">
+          <span>You have no documents yet. Create one or import a file.</span>
+          <button className="btn btn-primary" onClick={create} disabled={busy}>Create your first document</button>
+        </div>
       )}
-
-      <h2>Shared with me</h2>
-      {shared.length === 0 ? (
-        <p className="muted">No documents have been shared with you.</p>
-      ) : (
-        <ul className="doc-list">
-          {shared.map((d) => (
-            <li key={d.id}>
-              <Link href={`/docs/${d.id}`}>{d.title}</Link>
-              <span className="badge">Owner: {d.owner_name} · {d.role === 'viewer' ? 'Viewer' : 'Editor'}</span>
-              <span className="muted small">{when(d.updated_at)}</span>
-            </li>
-          ))}
-        </ul>
-      )}
+      {section('Shared with me', shared, true, <div className="empty">No documents have been shared with you.</div>)}
     </div>
   );
 }

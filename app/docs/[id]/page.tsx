@@ -3,6 +3,7 @@ import { notFound, redirect } from 'next/navigation';
 import { getCurrentUser } from '@/lib/user';
 import { accessList, loadDoc } from '@/lib/api';
 import { canEdit, canManage, roleFor } from '@/lib/access';
+import { IconLock } from '@/components/icons';
 import DocEditor from '@/components/DocEditor';
 
 export const dynamic = 'force-dynamic';
@@ -16,10 +17,13 @@ export default async function DocPage({ params }: { params: Promise<{ id: string
   const { doc, shares } = loaded;
   if (!roleFor(doc, user.id, shares)) {
     return (
-      <div className="card">
-        <h1>You don&apos;t have access to this document</h1>
-        <p className="muted">Ask the owner to share it with you.</p>
-        <Link href="/">Back to my documents</Link>
+      <div className="page-center">
+        <div className="card-center">
+          <div className="lock-tile"><IconLock /></div>
+          <h1>You don&apos;t have access to this document</h1>
+          <p className="muted">Ask the owner to share it with you.</p>
+          <Link href="/" className="btn">Back to Home</Link>
+        </div>
       </div>
     );
   }
